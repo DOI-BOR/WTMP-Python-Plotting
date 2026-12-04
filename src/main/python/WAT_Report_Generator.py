@@ -1183,13 +1183,16 @@ class MakeAutomatedReport(object):
                 plt.savefig(figname, dpi=300)
             else:
                 plt.savefig(figname)
+            # Section 508: describe the finished figure for the PDF alt text
+            alt_text = WPlot.describeFigure(plt.gcf(), cur_obj_settings['description'], 'Time series plot',
+                                            override=cur_obj_settings.get('alttext'))
             plt.close('all')
 
 
             if pageformat == 'half':
-                self.XML.writeHalfPagePlot(os.path.basename(figname), cur_obj_settings['description'])
+                self.XML.writeHalfPagePlot(os.path.basename(figname), cur_obj_settings['description'], alt_text=alt_text)
             if pageformat == 'full':
-                self.XML.writeFullPagePlot(os.path.basename(figname), cur_obj_settings['description'])
+                self.XML.writeFullPagePlot(os.path.basename(figname), cur_obj_settings['description'], alt_text=alt_text)
 
 
         WF.print2stdout(f'Timeseries Plot took {time.time() - objectstarttime} seconds.')
@@ -1647,7 +1650,7 @@ class MakeAutomatedReport(object):
                                     if row_val < thresh['value']:
                                         if 'colorwhen' in thresh.keys():
                                             if thresh['colorwhen'] == 'under':
-                                                threshold_colors[ri] = thresh['color']
+                                                threshold_colors[ri] = WXMLU.formatThresholdCell(thresh, 'under')
                                                 if 'addasterisk' in object_settings.keys():
                                                     if object_settings['addasterisk'].lower() == 'true':
                                                         addasterisk = True
@@ -1656,7 +1659,7 @@ class MakeAutomatedReport(object):
                                                     row_val = thresh['replacement']
                                     elif row_val > thresh['value']:
                                         if thresh['colorwhen'] == 'over':
-                                            threshold_colors[ri] = thresh['color']
+                                            threshold_colors[ri] = WXMLU.formatThresholdCell(thresh, 'over')
                                             if 'addasterisk' in object_settings.keys():
                                                 if object_settings['addasterisk'].lower() == 'true':
                                                     addasterisk = True
@@ -2280,12 +2283,15 @@ class MakeAutomatedReport(object):
                 else:
                     plt.savefig(os.path.join(self.images_path, figname))
 
+                description = '{0}: {1} of {2}'.format(cur_obj_settings['description'], page_i + 1, len(page_indices))
+                # Section 508: describe the finished figure for the PDF alt text
+                alt_text = WPlot.describeFigure(plt.gcf(), description, 'Vertical profile plot',
+                                                override=cur_obj_settings.get('alttext'))
                 plt.close('all')
 
                 ################################################
 
-                description = '{0}: {1} of {2}'.format(cur_obj_settings['description'], page_i + 1, len(page_indices))
-                self.XML.writeProfilePlotFigure(figname, description)
+                self.XML.writeProfilePlotFigure(figname, description, alt_text=alt_text)
 
                 self.WAT_log.addLogEntry({'type': 'ProfilePlot',
                                           'name': self.ChapterRegion,
@@ -2539,7 +2545,7 @@ class MakeAutomatedReport(object):
                                     if row_val < thresh['value']:
                                         if 'colorwhen' in thresh.keys():
                                             if thresh['colorwhen'] == 'under':
-                                                threshold_colors[ri] = thresh['color']
+                                                threshold_colors[ri] = WXMLU.formatThresholdCell(thresh, 'under')
                                                 if 'addasterisk' in object_settings.keys():
                                                     if object_settings['addasterisk'].lower() == 'true':
                                                         addasterisk = True
@@ -2548,7 +2554,7 @@ class MakeAutomatedReport(object):
                                                     row_val = thresh['replacement']
                                     elif row_val > thresh['value']:
                                         if thresh['colorwhen'] == 'over':
-                                            threshold_colors[ri] = thresh['color']
+                                            threshold_colors[ri] = WXMLU.formatThresholdCell(thresh, 'over')
                                             if 'addasterisk' in object_settings.keys():
                                                 if object_settings['addasterisk'].lower() == 'true':
                                                     addasterisk = True
@@ -2767,7 +2773,7 @@ class MakeAutomatedReport(object):
                                     if row_val < thresh['value']:
                                         if 'colorwhen' in thresh.keys():
                                             if thresh['colorwhen'] == 'under':
-                                                threshold_colors[ri] = thresh['color']
+                                                threshold_colors[ri] = WXMLU.formatThresholdCell(thresh, 'under')
                                                 if 'addasterisk' in object_settings.keys():
                                                     if object_settings['addasterisk'].lower() == 'true':
                                                         addasterisk = True
@@ -2776,7 +2782,7 @@ class MakeAutomatedReport(object):
                                                     row_val = thresh['replacement']
                                     elif row_val > thresh['value']:
                                         if thresh['colorwhen'] == 'over':
-                                            threshold_colors[ri] = thresh['color']
+                                            threshold_colors[ri] = WXMLU.formatThresholdCell(thresh, 'over')
                                             if 'addasterisk' in object_settings.keys():
                                                 if object_settings['addasterisk'].lower() == 'true':
                                                     addasterisk = True
@@ -3012,7 +3018,7 @@ class MakeAutomatedReport(object):
                                     if row_val < thresh['value']:
                                         if 'colorwhen' in thresh.keys():
                                             if thresh['colorwhen'] == 'under':
-                                                threshold_colors[ri] = thresh['color']
+                                                threshold_colors[ri] = WXMLU.formatThresholdCell(thresh, 'under')
                                                 if 'addasterisk' in object_settings.keys():
                                                     if object_settings['addasterisk'].lower() == 'true':
                                                         addasterisk = True
@@ -3021,7 +3027,7 @@ class MakeAutomatedReport(object):
                                                     row_val = thresh['replacement']
                                     elif row_val > thresh['value']:
                                         if thresh['colorwhen'] == 'over':
-                                            threshold_colors[ri] = thresh['color']
+                                            threshold_colors[ri] = WXMLU.formatThresholdCell(thresh, 'over')
                                             if 'addasterisk' in object_settings.keys():
                                                 if object_settings['addasterisk'].lower() == 'true':
                                                     addasterisk = True
@@ -3311,7 +3317,7 @@ class MakeAutomatedReport(object):
                                 if row_val < thresh['value']:
                                     if 'colorwhen' in thresh.keys():
                                         if thresh['colorwhen'] == 'under':
-                                            threshold_colors[ri] = thresh['color']
+                                            threshold_colors[ri] = WXMLU.formatThresholdCell(thresh, 'under')
                                             if 'addasterisk' in object_settings.keys():
                                                 if object_settings['addasterisk'].lower() == 'true':
                                                     addasterisk = True
@@ -3320,7 +3326,7 @@ class MakeAutomatedReport(object):
                                                 row_val = thresh['replacement']
                                 elif row_val > thresh['value']:
                                     if thresh['colorwhen'] == 'over':
-                                        threshold_colors[ri] = thresh['color']
+                                        threshold_colors[ri] = WXMLU.formatThresholdCell(thresh, 'over')
                                         if 'addasterisk' in object_settings.keys():
                                             if object_settings['addasterisk'].lower() == 'true':
                                                 addasterisk = True
@@ -3844,12 +3850,15 @@ class MakeAutomatedReport(object):
                 plt.savefig(figname, dpi=300)
             else:
                 plt.savefig(figname)
+            # Section 508: describe the finished figure for the PDF alt text
+            alt_text = WPlot.describeFigure(plt.gcf(), cur_obj_settings['description'], 'Contour plot',
+                                            override=cur_obj_settings.get('alttext'))
             plt.close('all')
 
             if pageformat == 'full':
-                self.XML.writeFullPagePlot(os.path.basename(figname), cur_obj_settings['description'])
+                self.XML.writeFullPagePlot(os.path.basename(figname), cur_obj_settings['description'], alt_text=alt_text)
             elif pageformat == 'half':
-                self.XML.writeHalfPagePlot(os.path.basename(figname), cur_obj_settings['description'])
+                self.XML.writeHalfPagePlot(os.path.basename(figname), cur_obj_settings['description'], alt_text=alt_text)
 
         WF.print2stdout(f'Contour Plot took {time.time() - objectstarttime} seconds.')
 
@@ -4247,12 +4256,15 @@ class MakeAutomatedReport(object):
                 plt.savefig(figname, dpi=300)
             else:
                 plt.savefig(figname)
+            # Section 508: describe the finished figure for the PDF alt text
+            alt_text = WPlot.describeFigure(plt.gcf(), cur_obj_settings['description'], 'Reservoir contour plot',
+                                            override=cur_obj_settings.get('alttext'))
             plt.close('all')
 
             if pageformat == 'full':
-                self.XML.writeFullPagePlot(os.path.basename(figname), cur_obj_settings['description'])
+                self.XML.writeFullPagePlot(os.path.basename(figname), cur_obj_settings['description'], alt_text=alt_text)
             elif pageformat == 'half':
-                self.XML.writeHalfPagePlot(os.path.basename(figname), cur_obj_settings['description'])
+                self.XML.writeHalfPagePlot(os.path.basename(figname), cur_obj_settings['description'], alt_text=alt_text)
 
         WF.print2stdout(f'Reservoir Contour Plot took {time.time() - objectstarttime} seconds.')
 
