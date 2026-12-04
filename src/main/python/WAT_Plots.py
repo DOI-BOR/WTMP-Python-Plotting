@@ -1520,3 +1520,144 @@ def translatePointStylePatterns(LineSettings):
         LineSettings['symboltype'] = 's'
 
     return LineSettings
+
+def describeFigure(fig, description='', plot_kind='Plot', override=None, max_series=8):
+    """
+    Build alternate text for a finished matplotlib figure (Section 508).
+
+    Screen readers can't read report figures, so each image needs text
+    alternative (WCAG 2.1 SC 1.1.1). This reads what is actually drawn on
+    the figure - panel titles, axis labels and units, the x-axis range,
+    series names from the legend and colorbar labels - so the alt text
+    stays in sync with the plot without any per-plot configuration. Call
+    it after the figure is fully drawn and before ``plt.close()``.
+
+    Parameters
+    ----------
+    fig : matplotlib.figure.Figure
+        The figure to describe (usually ``plt.gcf()``).
+    description : str, optional
+        The figure's caption/description from the report settings.
+    plot_kind : str, optional
+        Short name for the plot type, e.g. 'Time series plot'.
+    override : str, optional
+        User-supplied alt text (the ``<alttext>`` setting). When given and
+        not blank it is returned unchanged.
+    max_series : int, optional
+        Maximum number of series names listed per panel before summarizing
+        the rest as "and N more".
+
+    Returns
+    -------
+    str
+        Plain-text alternate text.
+
+    Examples
+    --------
+    >>> describeFigure(plt.gcf(), 'Shasta Dam', 'Time series plot')
+    'Time series plot for Shasta Dam. Temperature (°F) versus date, 01 Jan 2020 to 31 Dec 2020. Series: Computed, Observed.'
+    """
+
+    if override is not None and str(override).strip() != '':
+        return ' '.join(str(override).split())
+    try:
+        return _describeFigure(fig, description, plot_kind, max_series)
+    except Exception as e:
+        # never let alt-text generation stop a report; fall back to the caption
+        WF.print2stdout('Could not build alt text for figure: {0}'.format(e))
+        return '{0} for {1}.'.format(plot_kind, description) if description else str(plot_kind)
+
+
+def _describeFigure(fig, description, plot_kind, max_series):
+    """Implementation of ``describeFigure`` (see that function)."""
+
+    def clean(text):
+        # strip mathtext dollar signs / newlines so the text reads naturally
+        return ' '.join(str(text).replace('$', '').split())
+
+    def xRangeText(ax):
+        try:
+            # prefer the extent of the plotted data over the padded axis limits
+            xmin, xmax = ax.dataLim.intervalx
+            if not (np.isfinite(xmin) and np.isfinite(xmax)) or xmin == xmax:
+                xmin, xmax = ax.get_xlim()
+            else:
+                # don't report data outside a user-set x window
+                lo, hi = sorted(ax.get_xlim())
+                xmin, xmax = max(xmin, lo), min(xmax, hi)
+            formatter_name = type(ax.xaxis.get_major_formatter()).__name__
+            if 'Date' in formatter_name:
+                d0 = mpl.dates.num2date(xmin).strftime('%d %b %Y')
+                d1 = mpl.dates.num2date(xmax).strftime('%d %b %Y')
+                return '{0} to {1}'.format(d0, d1)
+            return '{0:g} to {1:g}'.format(xmin, xmax)
+        except Exception:
+            return ''
+
+    colorbar_labels = []
+    data_axes = []
+    for ax in fig.get_axes():
+        if ax.get_label() == '<colorbar>':
+            label = clean(ax.get_ylabel()) or clean(ax.get_xlabel())
+            if label != '':
+                colorbar_labels.append(label)
+        elif ax.get_visible() and ax.axison:
+            data_axes.append(ax)
+
+    figure_labels = []
+    for legend in getattr(fig, 'legends', []):
+        figure_labels += [clean(t.get_text()) for t in legend.get_texts()]
+
+    sentences = []
+    intro = clean(plot_kind) if plot_kind else 'Plot'
+    if description:
+        intro += ' for {0}'.format(clean(description))
+    if len(data_axes) > 1:
+        intro += ', {0} panels'.format(len(data_axes))
+    sentences.append(intro + '.')
+
+    for pi, ax in enumerate(data_axes):
+        parts = []
+        title = clean(ax.get_title())
+        ylabel = clean(ax.get_ylabel())
+        xlabel = clean(ax.get_xlabel())
+        is_contour = len(ax.lines) == 0 and (len(ax.collections) > 0 or len(ax.images) > 0)
+
+        if is_contour and len(colorbar_labels) > 0:
+            axes_txt = 'Color shading shows {0}'.format(colorbar_labels[0])
+            if ylabel or xlabel:
+                axes_txt += ' by {0}'.format(' and '.join([t for t in (ylabel, xlabel) if t]))
+        elif ylabel and xlabel:
+            axes_txt = '{0} versus {1}'.format(ylabel, xlabel)
+        else:
+            axes_txt = ylabel or xlabel
+        if axes_txt:
+            xr = xRangeText(ax)
+            parts.append(axes_txt + (', ' + xr if xr else ''))
+
+        handles, labels = ax.get_legend_handles_labels()
+        labels = [clean(l) for l in labels if l and not str(l).startswith('_')]
+        labels = list(dict.fromkeys([l for l in labels if l]))
+        if len(labels) > 0:
+            listed = labels[:max_series]
+            extra = len(labels) - len(listed)
+            series_txt = 'Series: ' + ', '.join(listed)
+            if extra > 0:
+                series_txt += ', and {0} more'.format(extra)
+            parts.append(series_txt)
+
+        if len(parts) == 0 and not title:
+            continue
+        prefix = ''
+        if len(data_axes) > 1:
+            prefix = 'Panel {0}'.format(pi + 1) + (' ({0})'.format(title) if title else '') + ': '
+        elif title:
+            prefix = title + ': '
+        sentences.append(prefix + '. '.join(parts) + '.')
+
+    figure_labels = list(dict.fromkeys([l for l in figure_labels if l]))
+    if len(figure_labels) > 0:
+        sentences.append('Legend: ' + ', '.join(figure_labels[:max_series]) +
+                         (', and {0} more'.format(len(figure_labels) - max_series) if len(figure_labels) > max_series else '') + '.')
+
+    return ' '.join(sentences)

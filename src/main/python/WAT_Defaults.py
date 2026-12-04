@@ -40,16 +40,22 @@ def getDefaultDefaultLineStyles(i):
     Examples
     --------
     >>> getDefaultDefaultLineStyles(0)
-    {'linewidth': 2, 'linecolor': '#88CCEE', 'linestylepattern': 'solid', 'alpha': 1.0, 'zorder': 4}
+    {'linewidth': 2, 'linecolor': '#003E51', 'linestylepattern': 'solid', 'alpha': 1.0, 'zorder': 4}
     """
 
     # Wrap the index around the color list so any number of lines gets a
     # (repeating) color rather than an index error.
+    i_orig = i
     while i >= len(constants.def_colors):
         i = i - len(constants.def_colors)
     # build and return the fixed-shape style dict, using the wrapped index to pick a color
+    # Cycle the line style too, so lines differ by more than color alone
+    # (Section 508 / WCAG 2.1 SC 1.4.1). The style index is offset by the
+    # number of full color cycles so color/style pairs don't repeat until
+    # len(colors) * len(linestyles) series.
+    style_i = (i + i_orig // len(constants.def_colors)) % len(constants.def_linestyles)
     return {'linewidth': 2, 'linecolor': constants.def_colors[i],
-            'linestylepattern': 'solid', 'alpha': 1.0, 'zorder': 4}
+            'linestylepattern': constants.def_linestyles[style_i], 'alpha': 1.0, 'zorder': 4}
 
 
 def getDefaultDefaultForecastTableHeaders():
@@ -112,15 +118,19 @@ def getDefaultDefaultPointStyles(i):
     Examples
     --------
     >>> getDefaultDefaultPointStyles(0)
-    {'pointfillcolor': '#88CCEE', 'pointlinecolor': '#88CCEE', 'symboltype': 1, 'symbolsize': 5, 'numptsskip': 0, 'alpha': 1.0}
+    {'pointfillcolor': '#003E51', 'pointlinecolor': '#003E51', 'symboltype': 's', 'symbolsize': 5, 'numptsskip': 0, 'alpha': 1.0}
     """
 
     # wrap the index around the color list, same as getDefaultDefaultLineStyles
+    i_orig = i
     while i >= len(constants.def_colors):
         i = i - len(constants.def_colors)
     # build and return the fixed-shape style dict, reusing the same color for fill and outline
-    return {'pointfillcolor': constants.def_colors[i], 'pointlinecolor': constants.def_colors[i], 'symboltype': 1,
-            'symbolsize': 5, 'numptsskip': 0, 'alpha': 1.0}
+    # Cycle the marker symbol too, so point series differ by more than
+    # color alone (Section 508 / WCAG 2.1 SC 1.4.1).
+    symbol_i = (i + i_orig // len(constants.def_colors)) % len(constants.def_symbols)
+    return {'pointfillcolor': constants.def_colors[i], 'pointlinecolor': constants.def_colors[i],
+            'symboltype': constants.def_symbols[symbol_i], 'symbolsize': 5, 'numptsskip': 0, 'alpha': 1.0}
 
 
 def getDefaultDefaultTextStyles():

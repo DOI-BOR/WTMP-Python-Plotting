@@ -254,8 +254,9 @@ class WAT_Constants(object):
         """
         Set up the fallback line-color palette.
 
-        Color choices are based on the colorblind-safe palette at
-        https://davidmathlogic.com/colorblind/#%2388CCEE-%23882255-%23117733-%2344AA99-%23DDCC77-%23CC6677-%23AA4499-%23332288
+        Color choices follow the Bureau of Reclamation brand palette
+        (primary: #003E51, #007396, #C69214, #DDCBA4; secondary: #FF671F,
+        #215732, #4C12A1, #9A3324), ordered for Section 508 contrast.
 
         Parameters
         ----------
@@ -275,16 +276,31 @@ class WAT_Constants(object):
         --------
         >>> constants = WAT_Constants()
         >>> constants.def_colors[0]
-        '#88CCEE'
+        '#003E51'
         """
 
-        # Previous (non-colorblind-safe) palette, kept commented out for
-        # reference in case the color scheme needs to be reverted.
-        # self.def_colors = ['#003E51', '#FF671F', '#007396', '#215732', '#C69214', '#4C12A1', '#DDCBA4', '#9A3324']
-        # Colorblind-safe palette (see URL above) used as the fallback line
-        # color cycle when a plot's graphics defaults don't specify colors.
-        self.def_colors = ['#88CCEE', '#882255', '#117733', '#44AA99', '#DDCC77', '#CC6677', '#AA4499', '#332288']
-        #                     blue       red       green    light green   yellow     salmon    redpink, purple
+        # Bureau of Reclamation brand palette (primary + secondary colors),
+        # used as the fallback line color cycle when a plot's graphics
+        # defaults don't specify colors.
+        #
+        # Section 508 / WCAG 2.1 SC 1.4.11 (non-text contrast) requires plot
+        # lines needed to understand a figure to have at least 3:1 contrast
+        # against the white plot background. The colors are ordered so the
+        # first five (all >= 5:1) are used before the three that fall short:
+        #   #003E51 11.6:1   #007396 5.4:1   #215732 8.5:1   #4C12A1 11.0:1
+        #   #9A3324  7.3:1   #FF671F 2.9:1   #C69214 2.8:1   #DDCBA4 1.6:1
+        # Plots with six or more default-styled series will use the
+        # low-contrast colors; those series are still distinguished by the
+        # line style / marker cycle (see WAT_Defaults), but consider setting
+        # explicit colors for such plots. #DDCBA4 is better suited to fills
+        # and shading than to lines.
+        self.def_colors = ['#003E51', '#007396', '#215732', '#4C12A1', '#9A3324', '#FF671F', '#C69214', '#DDCBA4']
+        # Line styles cycled alongside the colors so series are not
+        # distinguished by color alone (WCAG 2.1 SC 1.4.1, Use of Color).
+        self.def_linestyles = ['solid', 'dashed', 'dashdot', 'dotted']
+        # Marker symbols (matplotlib codes) cycled for default point series,
+        # for the same reason.
+        self.def_symbols = ['s', 'o', '^', 'v', 'D', '*']
 
     def defineMonths(self):
         """
